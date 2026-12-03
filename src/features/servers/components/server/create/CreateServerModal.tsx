@@ -32,13 +32,12 @@ export function CreateServerModal({
 
   return (
     <ModalShell visible={visible} onClose={onClose} className="max-w-115">
-      <ModalCloseButton onPress={onClose} />
-
       <ScrollView
         contentContainerClassName="p-7 pt-8"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {form.created ? null : <ModalCloseButton onPress={onClose} />}
         {form.created ? (
           <CreateServerSuccess
             server={form.created}
