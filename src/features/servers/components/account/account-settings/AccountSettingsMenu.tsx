@@ -100,10 +100,6 @@ export function AccountSettingsMenu({
         className="mt-3"
         onPress={onLogout}
       />
-
-      <Text className="mt-4 px-1 text-[12px] text-content-subtle">
-        Más opciones estarán disponibles próximamente.
-      </Text>
     </View>
   );
 }

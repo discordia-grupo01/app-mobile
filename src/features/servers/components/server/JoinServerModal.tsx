@@ -84,13 +84,12 @@ export function JoinServerModal({
 
   return (
     <ModalShell visible={visible} onClose={onClose} className="max-w-110">
-      <ModalCloseButton onPress={onClose} />
-
       <ScrollView
         contentContainerClassName="p-7 pt-8"
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        <ModalCloseButton onPress={onClose} />
         {joined ? (
           <View className="items-center gap-5">
             <Avatar
