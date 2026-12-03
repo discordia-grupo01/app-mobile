@@ -4,14 +4,16 @@ import type {
   UnreadFlags,
 } from "@discordia/client-shared";
 
-import { useEffect, useRef, useState } from "react";
-import { View } from "react-native";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { ScrollView, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { DmConversationList } from "../features/direct-messages/components/DmConversationList";
 import { DmConversationScreen } from "../features/direct-messages/components/DmConversationScreen";
 import { StartDmSheet } from "../features/direct-messages/components/StartDmSheet";
 import { useDmCandidates } from "../features/direct-messages/useDmCandidates";
 import type { useDirectMessages } from "../features/direct-messages/useDirectMessages";
+import { UserProfileBar } from "../features/servers/components/account/UserProfileBar";
 import { ServerRail } from "../features/servers/components/rail/ServerRail";
 import { accountSettingsRequest } from "../lib/navigationRequests";
 
@@ -24,6 +26,8 @@ interface DirectMessagesScreenProps {
   onAddServer: () => void;
   unreadByServer?: Record<string, UnreadFlags>;
   onLogout: () => void;
+  /** Reemplaza toda la pantalla (queda solo la barra de perfil) cuando no hay nada que mostrar. */
+  welcome?: ReactNode;
 }
 
 export function DirectMessagesScreen({
@@ -35,7 +39,9 @@ export function DirectMessagesScreen({
   onSwitchServer,
   onAddServer,
   onLogout,
+  welcome = null,
 }: DirectMessagesScreenProps) {
+  const insets = useSafeAreaInsets();
   const [isStartSheetVisible, setIsStartSheetVisible] = useState(false);
   const {
     conversations,
@@ -87,6 +93,23 @@ export function DirectMessagesScreen({
           closeConversation();
         }}
       />
+    );
+  }
+
+  // Sin servidores ni conversaciones la bienvenida ocupa toda la pantalla: la
+  // barra de servidores no suma nada, crear o unirse ya esta en la bienvenida.
+  if (welcome) {
+    return (
+      <View className="flex-1 bg-surface-sunken">
+        <ScrollView
+          className="flex-1"
+          contentContainerClassName="grow justify-center px-6 pb-10"
+          contentContainerStyle={{ paddingTop: insets.top + 24 }}
+        >
+          {welcome}
+        </ScrollView>
+        <UserProfileBar userName={userName} onLogout={onLogout} />
+      </View>
     );
   }
 

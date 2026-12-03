@@ -5,11 +5,19 @@ import {
   JOIN_WITH_LINK_DESCRIPTION,
   JOIN_WITH_LINK_TITLE,
   type ThemeColors,
-  UNLIMITED_INVITES_FEATURE,
 } from "@discordia/client-shared";
 
 import { Feather } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
+import Svg, {
+  Circle,
+  Defs,
+  Line,
+  Path,
+  RadialGradient,
+  Rect,
+  Stop,
+} from "react-native-svg";
 import {
   Animated,
   Easing,
@@ -23,9 +31,11 @@ import {
 import { cn } from "../../../../lib/cn";
 import { useThemeColors } from "../../../../theme/theme-context";
 
-const HERO_SIZE = 220;
-const ICON_BOX_SIZE = 112;
-const BADGE_SIZE = 40;
+const HERO_SIZE = 180;
+const ICON_BOX_SIZE = 92;
+const BADGE_SIZE = 34;
+// Mas grande que el hero, como el halo difuminado de web que se sale del icono.
+const GLOW_SIZE = 260;
 
 const FLOATING_BADGES: {
   emoji: string;
@@ -34,19 +44,9 @@ const FLOATING_BADGES: {
   background: keyof ThemeColors;
   delay: number;
 }[] = [
-  { emoji: "🎮", angle: -40, r: 78, background: "accent", delay: 0 },
-  { emoji: "🎨", angle: 12, r: 88, background: "info", delay: 400 },
-  { emoji: "🏆", angle: 55, r: 76, background: "success", delay: 800 },
-];
-
-const FEATURE_PILLS: {
-  icon: keyof typeof Feather.glyphMap;
-  label: string;
-}[] = [
-  { icon: "hash", label: "Canales de texto" },
-  { icon: "volume-2", label: "Canales de voz" },
-  { icon: "zap", label: "Roles y permisos" },
-  { icon: "users", label: UNLIMITED_INVITES_FEATURE },
+  { emoji: "🎮", angle: -40, r: 64, background: "accent", delay: 0 },
+  { emoji: "🎨", angle: 12, r: 72, background: "info", delay: 400 },
+  { emoji: "🏆", angle: 55, r: 62, background: "success", delay: 800 },
 ];
 
 function FloatingBadge({
@@ -104,8 +104,63 @@ function FloatingBadge({
         },
       ]}
     >
-      <Text className="text-[18px]">{emoji}</Text>
+      <Text className="text-[15px]">{emoji}</Text>
     </Animated.View>
+  );
+}
+
+/** Halo que se desvanece hacia afuera; en web es un radial-gradient con blur. */
+function HeroGlow({ color }: { color: string }) {
+  return (
+    <View style={styles.glow} pointerEvents="none">
+      <Svg width={GLOW_SIZE} height={GLOW_SIZE}>
+        <Defs>
+          <RadialGradient id="hero-glow" cx="50%" cy="50%" r="50%">
+            <Stop offset="0" stopColor={color} stopOpacity={0.34} />
+            <Stop offset="0.35" stopColor={color} stopOpacity={0.24} />
+            <Stop offset="0.65" stopColor={color} stopOpacity={0.09} />
+            <Stop offset="1" stopColor={color} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Circle
+          cx={GLOW_SIZE / 2}
+          cy={GLOW_SIZE / 2}
+          r={GLOW_SIZE / 2}
+          fill="url(#hero-glow)"
+        />
+      </Svg>
+    </View>
+  );
+}
+
+const MONITOR_STROKE = "rgba(168,198,223,0.25)";
+
+/** Monitor con una flecha hacia arriba: el mismo dibujo que el home vacio de web. */
+function MonitorUploadIcon({ color }: { color: string }) {
+  return (
+    <Svg
+      width={46}
+      height={46}
+      viewBox="0 0 24 24"
+      fill="none"
+      strokeWidth={1.2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <Rect
+        x={2}
+        y={3}
+        width={20}
+        height={14}
+        rx={2}
+        ry={2}
+        stroke={MONITOR_STROKE}
+      />
+      <Line x1={8} y1={21} x2={16} y2={21} stroke={MONITOR_STROKE} />
+      <Line x1={12} y1={17} x2={12} y2={21} stroke={MONITOR_STROKE} />
+      <Path d="M9 9 L12 6 L15 9" stroke={color} strokeWidth={1.8} />
+      <Path d="M12 6 L12 14" stroke={color} strokeWidth={1.8} />
+    </Svg>
   );
 }
 
@@ -189,21 +244,17 @@ export function EmptyState({
         className="self-center items-center justify-center"
         style={styles.hero}
       >
-        <View
-          className="absolute bg-accent opacity-[0.16]"
-          style={styles.glow}
-          pointerEvents="none"
-        />
+        <HeroGlow color={colors.accent} />
 
         {FLOATING_BADGES.map((badge) => (
           <FloatingBadge key={badge.emoji} {...badge} />
         ))}
 
         <View
-          className="rounded-[32px] bg-surface-modal border border-line-strong items-center justify-center"
+          className="rounded-[26px] bg-surface-modal border border-line-strong items-center justify-center"
           style={styles.iconBox}
         >
-          <Feather name="upload-cloud" size={44} color={colors.accentBright} />
+          <MonitorUploadIcon color={colors.accent} />
         </View>
       </View>
 
@@ -236,20 +287,6 @@ export function EmptyState({
           onPress={onJoinPress}
         />
       </View>
-
-      <View className="flex-row flex-wrap justify-center gap-2">
-        {FEATURE_PILLS.map((pill) => (
-          <View
-            key={pill.label}
-            className="flex-row items-center gap-1.5 rounded-full border border-line bg-surface-input px-3 py-1.5"
-          >
-            <Feather name={pill.icon} size={11} color={colors.textSubtle} />
-            <Text className="text-[11px] text-content-subtle">
-              {pill.label}
-            </Text>
-          </View>
-        ))}
-      </View>
     </View>
   );
 }
@@ -260,9 +297,11 @@ const styles = StyleSheet.create({
     height: HERO_SIZE,
   },
   glow: {
-    width: HERO_SIZE,
-    height: HERO_SIZE,
-    borderRadius: HERO_SIZE / 2,
+    position: "absolute",
+    width: GLOW_SIZE,
+    height: GLOW_SIZE,
+    left: (HERO_SIZE - GLOW_SIZE) / 2,
+    top: (HERO_SIZE - GLOW_SIZE) / 2,
   },
   iconBox: {
     width: ICON_BOX_SIZE,
@@ -272,7 +311,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     width: BADGE_SIZE,
     height: BADGE_SIZE,
-    borderRadius: 14,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,

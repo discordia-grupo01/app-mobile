@@ -141,9 +141,6 @@ export function MessageContent({
               {renderText(node.value, index, concealed)}
             </Text>
           );
-        case "channel":
-          if (concealed) return node.value;
-          return <MentionChip key={index} text={node.value} />;
         case "custom_emoji":
           return (
             <CustomEmojiImage

@@ -2,7 +2,6 @@ import {
   BLOCKED_BADGE_LABEL,
   DIRECT_MESSAGES_TITLE,
   type ConversationSummary,
-  NO_CONVERSATIONS_YET,
   stripMessageMarkdown,
 } from "@discordia/client-shared";
 
@@ -21,6 +20,7 @@ import { Avatar } from "../../../components/ui/Avatar";
 import { useThemeColors } from "../../../theme/theme-context";
 import { cn } from "../../../lib/cn";
 import { UserActivityStatusDot } from "../../profile/components/ActivityStatusDot";
+import { DmListEmpty } from "./DmListEmpty";
 import { DmListError } from "./DmListError";
 
 interface DmConversationListProps {
@@ -71,7 +71,7 @@ export function DmConversationList({
         </TouchableOpacity>
       </View>
 
-      <ScrollView contentContainerClassName="px-2 py-2">
+      <ScrollView contentContainerClassName="grow px-2 py-2">
         {isLoading ? (
           <View className="items-center py-6">
             <ActivityIndicator color={colors.accentBright} />
@@ -83,9 +83,7 @@ export function DmConversationList({
             onRetry={onRetryLoad}
           />
         ) : conversations.length === 0 ? (
-          <Text className="px-2 py-3 text-[13px] text-content-subtle">
-            {NO_CONVERSATIONS_YET}
-          </Text>
+          <DmListEmpty />
         ) : (
           conversations.map(
             ({

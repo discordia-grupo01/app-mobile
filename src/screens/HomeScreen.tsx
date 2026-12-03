@@ -17,7 +17,6 @@ import {
   suspendedServerIds,
 } from "@discordia/client-shared";
 
-import { Feather } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 import {
   type ReactNode,
@@ -28,8 +27,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { View } from "react-native";
 
 import { LoadingScreen } from "../components/ui/LoadingScreen";
 import { useAppActive } from "../hooks/useAppActive";
@@ -80,12 +78,11 @@ import {
 } from "../lib/navigationRequests";
 import { getLastLocation, setLastLocation } from "../lib/storage";
 import { avatarUriOf } from "../lib/userProfile";
-import { useStatusBarStyle, useThemeColors } from "../theme/theme-context";
+import { useStatusBarStyle } from "../theme/theme-context";
 import { ChannelScreen } from "./ChannelScreen";
 import { DirectMessagesScreen } from "./DirectMessagesScreen";
 import { channelTargetOf } from "../features/voice/channel-target";
 import { ServerChannelsScreen } from "./ServerChannelsScreen";
-import { ServerPickerScreen } from "./ServerPickerScreen";
 import { ServerSuspendedScreen } from "./ServerSuspendedScreen";
 
 type MainView = "servers" | "dm";
@@ -103,10 +100,8 @@ export function HomeScreen({
   pendingInviteCode = null,
   onInviteOpened,
 }: HomeScreenProps) {
-  const colors = useThemeColors();
   const statusBarStyle = useStatusBarStyle();
   const { user, token, logout } = useAuth();
-  const insets = useSafeAreaInsets();
   const [servers, setServers] = useState<ServerSummary[]>([]);
   const [isLoadingServers, setIsLoadingServers] = useState(true);
   const { isLoaded: isProfileLoaded } = useOwnProfileSync();
@@ -723,6 +718,7 @@ export function HomeScreen({
     isRestored &&
     isProfileLoaded &&
     (!currentAuthor || (mentions.isLoaded && !directMessages.isLoading));
+
   const gate = useLoadingGate(isReady, { showImmediately: resumesLoader });
   if (gate === "waiting" || gate === "loading" || gate === "leaving") {
     return (
@@ -769,7 +765,16 @@ export function HomeScreen({
     </>
   );
 
-  if (view === "dm") {
+  // Inicio es Mensajes Directos: si no hay un servidor seleccionado (por
+  // ejemplo, al salir del que estaba abierto) se vuelve ahi.
+  if (view === "dm" || !selectedServer) {
+    // Sin servidores ni conversaciones no hay nada que listar: en lugar de la
+    // lista vacia se muestra la bienvenida para crear o unirse a un servidor.
+    const isWelcome =
+      servers.length === 0 &&
+      directMessages.conversations.length === 0 &&
+      !directMessages.activeSummary &&
+      !directMessages.loadError;
     return withPresence(
       <View className="flex-1">
         <StatusBar style={statusBarStyle} />
@@ -779,6 +784,15 @@ export function HomeScreen({
           userName={user?.name}
           currentAuthor={currentAuthor}
           directMessages={directMessages}
+          welcome={
+            isWelcome ? (
+              <EmptyState
+                userName={user?.name}
+                onCreatePress={() => setIsCreateModalVisible(true)}
+                onJoinPress={() => setIsJoinModalVisible(true)}
+              />
+            ) : null
+          }
           onSwitchServer={selectServer}
           onAddServer={handleAddServer}
           onLogout={logout}
@@ -789,7 +803,7 @@ export function HomeScreen({
     );
   }
 
-  if (selectedServer?.suspended) {
+  if (selectedServer.suspended) {
     return withPresence(
       <View className="flex-1">
         <StatusBar style={statusBarStyle} />
@@ -809,7 +823,7 @@ export function HomeScreen({
     );
   }
 
-  if (selectedServer && selectedChannel) {
+  if (selectedChannel) {
     return withPresence(
       <View className="flex-1">
         <StatusBar style={statusBarStyle} />
@@ -847,105 +861,40 @@ export function HomeScreen({
     );
   }
 
-  if (selectedServer) {
-    return withPresence(
-      <View className="flex-1">
-        <StatusBar style={statusBarStyle} />
-        <ServerChannelsScreen
-          server={selectedServer}
-          servers={servers}
-          userName={user?.name}
-          isOwner={isOwner}
-          myRoles={myRoles}
-          serverRoles={serverRoles}
-          canManageChannels={canManageChannels}
-          canManageRoles={canManageRoles}
-          canManageServer={canManageServer}
-          canManageMessages={canManageMessages}
-          canBanMembers={canBanMembers}
-          canInvite={canInvite}
-          onPermissionsChanged={handlePermissionsChanged}
-          onChannelPermissionsSaved={handlePermissionsChanged}
-          activeChannelId={lastChannelId}
-          onSelectChannel={setSelectedChannelId}
-          onOpenDirectMessages={handleOpenDirectMessages}
-          unreadDmCount={unreadDmCount}
-          unreadByChannel={unread.byChannel}
-          unreadByServer={unread.byServer}
-          onSwitchServer={selectServer}
-          onAddServer={handleAddServer}
-          onLogout={logout}
-          onLeaveServer={handleLeaveServer}
-          onDeleteServer={handleDeleteServer}
-          onServerUpdated={handleServerUpdated}
-          onGoToMessage={jumpToMessage}
-        />
-
-        {addServerModals}
-      </View>,
-    );
-  }
-
-  if (servers.length > 0) {
-    return withPresence(
-      <View className="flex-1">
-        <StatusBar style={statusBarStyle} />
-        <ServerPickerScreen
-          servers={servers}
-          userName={user?.name}
-          unreadDmCount={unreadDmCount}
-          unreadByServer={unread.byServer}
-          onSelectServer={selectServer}
-          onOpenDirectMessages={handleOpenDirectMessages}
-          onAddServer={handleAddServer}
-          onLogout={logout}
-        />
-
-        {addServerModals}
-      </View>,
-    );
-  }
-
   return withPresence(
-    <View className="flex-1 bg-surface-servers">
+    <View className="flex-1">
       <StatusBar style={statusBarStyle} />
-      <View
-        className="flex-row justify-end px-5 pt-3"
-        style={{ paddingTop: insets.top + 12 }}
-      >
-        <TouchableOpacity
-          onPress={logout}
-          className="flex-row items-center gap-1.5 px-2.5 py-1.5"
-          accessibilityRole="button"
-        >
-          <Feather name="log-out" size={13} color={colors.textSubtle} />
-          <Text className="text-[11px] font-bold tracking-[1px] text-content-subtle uppercase">
-            Salir
-          </Text>
-        </TouchableOpacity>
-      </View>
-      <ScrollView contentContainerClassName="grow justify-center p-6 pt-3 pb-10">
-        <EmptyState
-          userName={user?.name}
-          onCreatePress={() => setIsCreateModalVisible(true)}
-          onJoinPress={() => setIsJoinModalVisible(true)}
-        />
-      </ScrollView>
+      <ServerChannelsScreen
+        server={selectedServer}
+        servers={servers}
+        userName={user?.name}
+        isOwner={isOwner}
+        myRoles={myRoles}
+        serverRoles={serverRoles}
+        canManageChannels={canManageChannels}
+        canManageRoles={canManageRoles}
+        canManageServer={canManageServer}
+        canManageMessages={canManageMessages}
+        canBanMembers={canBanMembers}
+        canInvite={canInvite}
+        onPermissionsChanged={handlePermissionsChanged}
+        onChannelPermissionsSaved={handlePermissionsChanged}
+        activeChannelId={lastChannelId}
+        onSelectChannel={setSelectedChannelId}
+        onOpenDirectMessages={handleOpenDirectMessages}
+        unreadDmCount={unreadDmCount}
+        unreadByChannel={unread.byChannel}
+        unreadByServer={unread.byServer}
+        onSwitchServer={selectServer}
+        onAddServer={handleAddServer}
+        onLogout={logout}
+        onLeaveServer={handleLeaveServer}
+        onDeleteServer={handleDeleteServer}
+        onServerUpdated={handleServerUpdated}
+        onGoToMessage={jumpToMessage}
+      />
 
-      <CreateServerModal
-        visible={isCreateModalVisible}
-        onClose={() => setIsCreateModalVisible(false)}
-        onCreated={addAndSelect}
-      />
-      <JoinServerModal
-        visible={isJoinModalVisible || pendingInviteCode !== null}
-        initialCode={pendingInviteCode ?? ""}
-        onClose={closeJoinModal}
-        onJoined={(server) => {
-          onInviteOpened?.();
-          addAndSelect(server);
-        }}
-      />
+      {addServerModals}
     </View>,
   );
 }
